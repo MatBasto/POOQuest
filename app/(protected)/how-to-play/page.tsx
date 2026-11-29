@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WelcomeReplay } from "@/components/game/WelcomeReplay";
 
 export default function HowToPlayPage() {
   return (
@@ -18,7 +19,7 @@ export default function HowToPlayPage() {
       <div className="grid grid-3 how-grid">
         <section className="card how-card"><div className="how-icon">⚡</div><h2>Experiencia</h2><p>Las respuestas correctas, los retos y los niveles completados entregan XP. La XP abre nuevas misiones.</p></section>
         <section className="card how-card"><div className="how-icon">★★★</div><h2>Dominio</h2><p>Las estrellas muestran qué tan limpia fue tu mejor partida: sin errores ni pistas puedes conseguir las tres.</p></section>
-        <section className="card how-card"><div className="how-icon">P00</div><h2>Pistas</h2><p>Cuando una actividad no sea clara, abre la pista de P00. Seguirás pudiendo superar la misión, aunque afectará la puntuación de estrellas de esa partida.</p></section>
+        <section className="card how-card"><div className="how-icon">P00</div><h2>Pistas</h2><p>Objetivo y Cómo empezar no penalizan. La pista específica puede reducir la puntuación de esta partida, pero no impide completar la misión.</p></section>
       </div>
 
       <section className="card territory-guide">
@@ -48,6 +49,7 @@ export default function HowToPlayPage() {
         </div>
       </section>
 
+      <WelcomeReplay />
       <Link className="btn how-cta" href="/dashboard">Volver al mapa de aventura →</Link>
     </div>
   );

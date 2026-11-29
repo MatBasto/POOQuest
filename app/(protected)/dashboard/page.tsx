@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AdventureMap } from "@/components/game/AdventureMap";
-import { xpToNextMilestone } from "@/lib/gamification";
+import { levelUnlocked, xpToNextMilestone } from "@/lib/gamification";
 import type { LevelRow, ModuleRow } from "@/lib/types";
 import { buildAdventureRewards } from "@/lib/achievements";
 
@@ -48,20 +48,20 @@ export default async function DashboardPage() {
     const percentage = moduleLevels.length ? Math.round(total / moduleLevels.length) : 0;
     const nextLevel = moduleLevels.find((level) => {
       const row = progress?.find((item) => item.level_id === level.id);
-      return level.required_xp <= xp && row?.status !== "completed";
-    }) || moduleLevels.find((level) => level.required_xp <= xp);
+      return levelUnlocked(level.required_xp, xp) && row?.status !== "completed";
+    }) || moduleLevels.find((level) => levelUnlocked(level.required_xp, xp));
 
     return {
       ...module,
       progress: percentage,
-      unlocked: moduleLevels.some((level) => level.required_xp <= xp),
+      unlocked: moduleLevels.some((level) => levelUnlocked(level.required_xp, xp)),
       nextLevelId: nextLevel?.id,
     };
   });
 
   const nextMission = levelRows.find((level) => {
     const row = progress?.find((item) => item.level_id === level.id);
-    return level.required_xp <= xp && row?.status !== "completed";
+    return levelUnlocked(level.required_xp, xp) && row?.status !== "completed";
   });
   const nextModule = nextMission ? moduleRows.find((module) => module.id === nextMission.module_id) : undefined;
 
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
         <Link href="/rewards">Ver logros →</Link>
       </section>
 
-      <section className="v7-field-notes" aria-label="Cómo explorar el Núcleo"><div className="v7-field-icon">✦</div><div><span className="v7-eyebrow">TU GUÍA DE EXPEDICIÓN</span><h2>Aprender es parte de la aventura</h2><p>En cada misión descubrirás un concepto, lo pondrás a prueba y resolverás una actividad. P00 te acompaña cuando lo necesites.</p></div><Link className="btn secondary" href="/how-to-play">Guía de campo →</Link></section>
+      <section className="v7-field-notes" aria-label="Cómo explorar el Núcleo"><div className="v7-field-icon">✦</div><div><span className="v7-eyebrow">TU GUÍA DE EXPEDICIÓN</span><h2>Aprender es parte de la aventura</h2><p>En cada misión descubrirás un concepto, lo pondrás a prueba y resolverás una actividad. P00 te acompaña cuando lo necesites.</p></div><Link className="btn secondary" href="/how-to-play">Cómo jugar →</Link></section>
       <div className="map-heading">
         <div><div className="kicker">Mapa de POOQuest</div><h2>Los cuatro territorios</h2></div>
 

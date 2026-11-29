@@ -51,7 +51,7 @@ export function Sidebar({ name, xp }: { name: string; xp: number }) {
           return <Link aria-current={active ? "page" : undefined} className={active ? "active" : ""} href={link.href} key={link.href}><span aria-hidden="true"><NavIcon name={link.icon}/></span>{link.label}</Link>;
         })}
       </nav>
-      <div className="v7-sidebar-guide"><P00Avatar small/><div><strong>¿Necesitas orientación?</strong><Link href="/how-to-play">Consulta tu guía de campo →</Link></div></div>
+      <div className="v7-sidebar-guide"><P00Avatar small/><div><strong>¿Necesitas orientación?</strong><Link href="/how-to-play">Cómo jugar →</Link></div></div>
       <div className="profile-mini">
         <div className="profile-orb">{name.slice(0, 1).toUpperCase()}</div>
         <div className="profile-copy"><strong>{name}</strong><small>{xp} XP acumulada</small></div>

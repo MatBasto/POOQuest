@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { getTerritory } from "@/lib/game";
+import { levelUnlocked } from "@/lib/gamification";
+import { starsLabel, xpMissing } from "@/lib/usability";
 import type { LevelRow, ModuleRow } from "@/lib/types";
 
 type ProgressRow = { level_id: number; percentage: number; status: string };
@@ -10,6 +12,7 @@ type ChallengeRow = { id: number; level_id: number };
 
 export default async function ProgressPage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   const [
     { data: profile },
     { data: modules },
@@ -19,13 +22,13 @@ export default async function ProgressPage() {
     { data: challenges },
     { data: passedExecutions },
   ] = await Promise.all([
-    supabase.from("profiles").select("xp").single(),
+    supabase.from("profiles").select("xp").eq("id", user!.id).single(),
     supabase.from("modules").select("*").order("sort_order"),
     supabase.from("levels").select("*").order("module_id").order("sort_order"),
-    supabase.from("level_progress").select("level_id,percentage,status"),
-    supabase.from("level_scores").select("level_id,best_stars,best_errors,best_hints,plays"),
+    supabase.from("level_progress").select("level_id,percentage,status").eq("user_id", user!.id),
+    supabase.from("level_scores").select("level_id,best_stars,best_errors,best_hints,plays").eq("user_id", user!.id),
     supabase.from("programming_challenges").select("id,level_id"),
-    supabase.from("code_executions").select("challenge_id").eq("passed", true),
+    supabase.from("code_executions").select("challenge_id").eq("user_id", user!.id).eq("passed", true),
   ]);
 
   const moduleRows = (modules || []) as ModuleRow[];
@@ -42,7 +45,7 @@ export default async function ProgressPage() {
   const globalPercentage = totalLevels
     ? Math.round(levelRows.reduce((sum, level) => sum + (progressByLevel.get(level.id)?.percentage || 0), 0) / totalLevels)
     : 0;
-  const totalStars = scoreRows.reduce((sum, score) => sum + (completedIds.has(score.level_id) ? score.best_stars : 0), 0);
+  const totalStars = scoreRows.reduce((sum, score) => sum + score.best_stars, 0);
   const maxStars = totalLevels * 3;
 
   const territoryStats = moduleRows.map((module) => {
@@ -105,19 +108,20 @@ export default async function ProgressPage() {
           const score = scoreByLevel.get(level.id);
           const percentage = row?.percentage || 0;
           const completedLevel = row?.status === "completed";
+          const unlocked = levelUnlocked(level.required_xp, profile?.xp || 0);
           return (
             <article className={`progress-mission-v5 ${completedLevel ? "complete" : ""}`} key={level.id}>
               <div className="progress-mission-v5-main">
                 <div className="progress-mission-v5-title"><span style={{ color: territory.accent }}>{territory.icon}</span><div><small>{module.name} · MISIÓN {String(level.sort_order).padStart(2, "0")}</small><strong>{level.name}</strong></div></div>
                 <div className="progress-mission-v5-stars" aria-label={`${score?.best_stars || 0} de 3 estrellas`}>
-                  {[1, 2, 3].map((star) => <b className={star <= (score?.best_stars || 0) ? "earned" : ""} key={star}>★</b>)}
+                  {[1, 2, 3].map((star) => <b className={star <= (score?.best_stars || 0) ? "earned" : ""} key={star}>★</b>)}<small className="v8-star-label">{starsLabel(score?.best_stars || 0)}</small>
                 </div>
               </div>
-              <div className="progress-mission-v5-bar"><ProgressBar value={percentage} /><span>{percentage}%</span></div>
+              <div className="progress-mission-v5-bar"><ProgressBar value={percentage} /><span>Avance: {percentage}%</span></div>
               <div className="progress-mission-v5-meta">
-                <span>{completedLevel ? "✓ Completada" : percentage > 0 ? "En progreso" : "Sin iniciar"}</span>
+                <span>{!unlocked ? "Bloqueada" : completedLevel ? `✓ Completada · ${starsLabel(score?.best_stars || 0)}` : percentage > 0 ? "En progreso" : "Sin iniciar"}</span>
                 {score ? <span>Mejor partida: {score.best_errors} error{score.best_errors === 1 ? "" : "es"} · {score.best_hints} pista{score.best_hints === 1 ? "" : "s"} · {score.plays} partida{score.plays === 1 ? "" : "s"}</span> : completedLevel ? <span>Repasa la misión para registrar tu dominio</span> : <span>Las estrellas aparecerán al superarla</span>}
-                <Link href={`/levels/${level.id}`}>{completedLevel ? "Repasar →" : "Abrir →"}</Link>
+                {unlocked ? <Link href={`/levels/${level.id}`}>{completedLevel ? "Repasar →" : percentage > 0 ? "Continuar →" : "Abrir →"}</Link> : <span className="v8-locked-label">Te faltan {xpMissing(level.required_xp, profile?.xp || 0)} XP</span>}
               </div>
             </article>
           );

@@ -42,6 +42,7 @@ export function P00Coach({
   onHintUsed,
   outcome,
   compact = false,
+  hintDisabled = false,
 }: {
   title?: string;
   instruction: string;
@@ -50,6 +51,7 @@ export function P00Coach({
   onHintUsed?: () => void;
   outcome?: string | null;
   compact?: boolean;
+  hintDisabled?: boolean;
 }) {
   const [mode, setMode] = useState<CoachMode>("objetivo");
   const [hasSeenHint, setHasSeenHint] = useState(false);
@@ -57,6 +59,7 @@ export function P00Coach({
   const message = mode === "pasos" ? steps : mode === "pista" ? hint || steps : instruction;
 
   function revealHint() {
+    if (hintDisabled) return;
     if (!hasSeenHint) {
       onHintUsed?.();
       setHasSeenHint(true);
@@ -84,8 +87,8 @@ export function P00Coach({
       </div>
       <div className="v7-coach-actions" aria-label="Opciones de ayuda">
         <button type="button" className={mode === "objetivo" ? "active" : ""} aria-pressed={mode === "objetivo"} onClick={() => setMode("objetivo")}>Objetivo</button>
-        <button type="button" className={mode === "pasos" ? "active" : ""} aria-pressed={mode === "pasos"} onClick={() => setMode("pasos")}>Cómo empezar</button>
-        {hint && <button type="button" className={mode === "pista" ? "active" : ""} aria-pressed={mode === "pista"} onClick={revealHint}>Pista específica</button>}
+        <button type="button" className={mode === "pasos" ? "active" : ""} aria-pressed={mode === "pasos"} onClick={() => setMode("pasos")}>Cómo empezar · sin penalización</button>
+        {hint && <button type="button" className={mode === "pista" ? "active" : ""} aria-pressed={mode === "pista"} disabled={hintDisabled} onClick={revealHint}>Pista específica{onHintUsed ? " · afecta estrellas" : ""}</button>}
       </div>
       {hint && <p className="v7-coach-note">{onHintUsed ? "La pista específica cuenta para la valoración de estrellas; «Cómo empezar» es gratis." : "Puedes consultar las pistas cuando lo necesites."}</p>}
     </section>

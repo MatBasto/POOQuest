@@ -1,10 +1,10 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { PlaygroundKind } from "./OOPPlayground";
-type Props = { kind: PlaygroundKind; selected?: string; animal?: "Perro" | "Gato"; count?: number };
+type Props = { kind: PlaygroundKind; selected?: string; animal?: "Perro" | "Gato"; books?: { titulo: string; autor: string }[] };
 const shown = () => ({ initial: { opacity: 0, y: 10, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -8, scale: 0.96 }, transition: { duration: 0.25 } });
 /** Diagramas de aprendizaje que conectan clases, objetos y comportamiento. */
-export function ConceptDiagram({ kind, selected = "Animal", animal = "Perro", count = 0 }: Props) {
+export function ConceptDiagram({ kind, selected = "Animal", animal = "Perro", books = [] }: Props) {
   const reduced = useReducedMotion();
   const active = kind === "polymorphism" ? animal : selected;
   return (
@@ -16,9 +16,9 @@ export function ConceptDiagram({ kind, selected = "Animal", animal = "Perro", co
             <div className="v7-class-node template"><span>PLANTILLA</span><strong>Libro</strong><small>titulo · autor · mostrar()</small></div>
             <div className="v7-connector-arrow" aria-hidden="true">→</div>
             <div className="v7-objects-tray" aria-live="polite">
-              {count ? Array.from({ length: Math.min(count, 4) }).map((_, i) => (
+              {books.length ? books.map((book, i) => (
                 <motion.div key={i} {...(reduced ? {} : shown())} className="v7-class-node instance">
-                  <span>OBJETO {i + 1}</span><strong>libro{i + 1}</strong><small>Datos propios</small>
+                  <span>OBJETO {i + 1}</span><strong>libro{i + 1}</strong><small>Título: {book.titulo}</small><small>Autor: {book.autor}</small>
                 </motion.div>
               )) : <span className="v7-empty-diagram">Pulsa «new Libro» para crear un objeto.</span>}
             </div>

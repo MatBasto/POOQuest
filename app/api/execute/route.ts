@@ -107,7 +107,8 @@ export async function POST(request: Request) {
     const output = String(first.stdout || first.compile_output || first.stderr || first.message || "");
     const statusId = Number(first.status?.id || 0);
     let status = String(first.status?.description || "Procesado");
-    let passed = statusId === 3 && normalizeJavaOutput(first.stdout) === normalizeJavaOutput(challenge.expected_output);
+    const outputMatches = statusId === 3 && normalizeJavaOutput(first.stdout) === normalizeJavaOutput(challenge.expected_output);
+    let passed = outputMatches;
     let feedback: string | undefined;
     const behaviorSource = buildBehaviorCheckSource(level.slug, sourceCode);
 
@@ -147,7 +148,7 @@ export async function POST(request: Request) {
       return jsonError("El programa se ejecutó, pero no se pudo guardar el resultado. Intenta de nuevo.", 503);
     }
 
-    return NextResponse.json({ output, status, statusId, passed, feedback });
+    return NextResponse.json({ output, stdout: first.stdout || "", outputMatches, status, statusId, passed, feedback });
   } catch (error) {
     console.error("Fallo controlado al ejecutar Judge0:", error instanceof Error ? error.name : "unknown");
     return jsonError("No se pudo completar la ejecución Java. Tu código sigue disponible en el editor.", 502);

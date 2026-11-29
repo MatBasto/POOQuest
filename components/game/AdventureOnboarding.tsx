@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 
 const steps = [
   {
@@ -30,19 +31,33 @@ const steps = [
   },
 ];
 
-export function AdventureOnboarding({ name }: { name: string }) {
+export function AdventureOnboarding({ name, userId, seen }: { name: string; userId: string; seen: boolean }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
+  const storageKey = `pooquest:onboarding:v8:${userId}`;
   useEffect(() => {
-    const seen = window.localStorage.getItem("pooquest:onboarding:v7");
-    if (!seen) setOpen(true);
-  }, []);
+    let localSeen = false;
+    try { localSeen = window.localStorage.getItem(storageKey) === "seen"; } catch { /* optional local fallback */ }
+    if (!seen && !localSeen) setOpen(true);
+    if (!seen && localSeen) void syncPreference();
+    const reopen = () => { setStep(0); setOpen(true); };
+    window.addEventListener("pooquest:open-welcome", reopen);
+    return () => window.removeEventListener("pooquest:open-welcome", reopen);
+  }, [seen, storageKey]);
+
+  async function syncPreference() {
+    try {
+      const { error } = await createClient().auth.updateUser({ data: { pooquest_onboarding_seen: true } });
+      if (error) console.warn("No se pudo sincronizar la bienvenida.");
+    } catch { console.warn("No se pudo sincronizar la bienvenida."); }
+  }
 
   function finish() {
-    window.localStorage.setItem("pooquest:onboarding:v2", "seen");
+    try { window.localStorage.setItem(storageKey, "seen"); } catch { /* auth preference still saved */ }
     setOpen(false);
     setStep(0);
+    if (!seen) void syncPreference();
   }
 
   if (!open) return null;
@@ -70,7 +85,7 @@ export function AdventureOnboarding({ name }: { name: string }) {
             )}
           </div>
         </div>
-        <Link className="onboarding-help" href="/how-to-play" onClick={finish}>Ver guía completa</Link>
+        <Link className="onboarding-help" href="/how-to-play" onClick={finish}>Cómo jugar</Link>
       </div>
     </div>
   );
