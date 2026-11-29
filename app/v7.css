@@ -91,3 +91,6 @@ h1,h2,h3,.logo,.next-mission-card strong{font-family:"Trebuchet MS","Segoe UI",s
 .v7-diagram-state>strong{color:#f5d28e}
 .v7-diagram-state>small{margin-left:auto;color:#b6e6ce}
 @media(max-width:600px){.v7-class-model{flex-direction:column}.v7-class-node.template{width:100%}.v7-connector-arrow{transform:rotate(90deg)}.v7-objects-tray{width:100%}.v7-tree-leaves{width:100%}.v7-diagram-state>small{margin-left:0}}
+
+/* v8: feedback and real mastery */
+.v8-star-label{display:block;font-size:.73rem;color:var(--text);font-weight:600;white-space:normal}.v8-locked-label{color:var(--yellow);font-weight:700}.sequence-output .v8-sequence-error{outline:2px solid var(--danger);outline-offset:2px}.v8-sequence-error small{color:var(--danger);font-weight:700}.v8-output-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.v8-output-comparison small{color:var(--muted);font-weight:700}.v8-output-comparison pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}.v8-output-comparison p{grid-column:1/-1;margin:0}.v7-class-node.instance small{overflow-wrap:anywhere}.v7-coach-actions button:disabled{opacity:.65;cursor:not-allowed}@media(max-width:620px){.v8-output-comparison{grid-template-columns:1fr}}

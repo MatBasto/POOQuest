@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { missionGames } from "@/lib/game";
+import { firstSequenceError } from "@/lib/usability";
 import { playGameSound, primeSound } from "@/lib/sound";
 import { P00Coach } from "@/components/game/P00Coach";
 import type { Activity } from "@/lib/types";
@@ -65,6 +66,7 @@ export function MissionActivity({
   const [assigned, setAssigned] = useState<Record<string, string>>({});
   const [sequence, setSequence] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const [sequenceError, setSequenceError] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [bestStars, setBestStars] = useState(initialBestStars);
@@ -80,6 +82,7 @@ export function MissionActivity({
     setSelected([]);
     setAssigned({});
     setSequence([]);
+    setSequenceError(null);
     setMessage("");
     setResult(null);
   }
@@ -103,6 +106,7 @@ export function MissionActivity({
     }
     const score = data as ScoreResult;
     setBestStars(score.best_stars);
+    router.refresh();
     return score;
   }
 
@@ -178,20 +182,26 @@ export function MissionActivity({
     if (!game || game.kind !== "select") return;
     const expected = game.items.filter((item) => item.correct).map((item) => item.id);
     if (sameSet(selected, expected)) completeCorrectly();
-    else fail("El escáner todavía detecta una selección incorrecta. Revisa qué elementos sí pertenecen al concepto.");
+    else {
+      const extra = selected.filter(id => !expected.includes(id)).length;
+      const missing = expected.filter(id => !selected.includes(id)).length;
+      fail(`Revisa tu selección: ${extra ? `${extra} elemento(s) de más. ` : ""}${missing ? `Falta(n) ${missing} elemento(s). ` : ""}Piensa qué pertenece al concepto.`);
+    }
   }
 
   function validateClassify() {
     if (!game || game.kind !== "classify") return;
     const correct = game.items.every((item) => assigned[item.id] === item.group);
     if (correct) completeCorrectly();
-    else fail("Algunas piezas están en el grupo equivocado. Puedes cambiar el grupo de una tarjeta y volver a comprobar. Si lo necesitas, pide una pista.");
+    else fail(`Revisa ${game.items.filter(item => assigned[item.id] !== item.group).length} asignación(es). Puedes cambiar el grupo de una tarjeta sin reiniciar la actividad.`);
   }
 
   function validateSequence() {
     if (!game || game.kind !== "sequence") return;
-    if (sequence.join("|") === game.order.join("|")) completeCorrectly();
-    else fail("La secuencia no activa el sistema. Piensa qué paso debe ocurrir primero. Usa Deshacer último paso o Reiniciar orden para corregirla.");
+    const index = firstSequenceError(sequence, game.order);
+    setSequenceError(index < 0 ? null : index);
+    if (index < 0) completeCorrectly();
+    else fail(`Revisa desde el paso ${index + 1}. ${index > 0 ? "Los pasos anteriores están bien. " : ""}Usa Deshacer último paso para conservar la parte correcta.`);
   }
 
   function chooseDuel(id: string) {
@@ -256,7 +266,8 @@ export function MissionActivity({
           </span>
         </div>
 
-        {reviewing && <ReviewNotice />}\n        <ExerciseGuide kind="duel" />
+        {reviewing && <ReviewNotice />}
+        <ExerciseGuide kind="duel" />
 
         <div className="mission-choice-grid">
           {activity.activity_options.map((option) => (
@@ -300,7 +311,8 @@ export function MissionActivity({
 
       {reviewing && <ReviewNotice />}
 
-      <P00Coach key={activity.id + (reviewing ? "-repaso" : "-mision")} title="Antes de comenzar" instruction={game.instruction} steps={instructions[game.kind][1]} hint={game.hint} onHintUsed={() => { if (canInteract) setHintsUsed(v => Math.max(v, 1)); }} />
+      <ExerciseGuide kind={game.kind} />
+      <P00Coach hintDisabled={!canInteract} key={activity.id + (reviewing ? "-repaso" : "-mision")} title="Antes de comenzar" instruction={game.instruction} steps={instructions[game.kind][1]} hint={game.hint} onHintUsed={() => { if (canInteract) setHintsUsed(v => Math.max(v, 1)); }} />
 
       {game.kind === "select" && (
         <>
@@ -363,18 +375,18 @@ export function MissionActivity({
             <div className="sequence-output">
               {sequence.length ? sequence.map((id, index) => {
                 const item = game.items.find((entry) => entry.id === id);
-                return <span key={id}><b>{index + 1}</b>{item?.label}</span>;
+                return <span key={id} className={sequenceError === index ? "v8-sequence-error" : ""}><b>{index + 1}</b>{item?.label}{sequenceError === index && <small> · Revisar</small>}</span>;
               }) : <div className="muted">Selecciona las etapas para construir la secuencia.</div>}
             </div>
             <div className="sequence-options">
               {game.items.filter((item) => !sequence.includes(item.id)).map((item) => (
-                <button key={item.id} disabled={!canInteract} onClick={() => { setMessage(""); setSequence([...sequence, item.id]); }}>
+                <button key={item.id} disabled={!canInteract} onClick={() => { setMessage(""); setSequenceError(null); setSequence([...sequence, item.id]); }}>
                   {item.label}
                 </button>
               ))}
             </div>
           </div>
-          {canInteract && <div className="row mission-actions"><button className="btn secondary" onClick={() => { setSequence([]); setMessage(""); }} disabled={!sequence.length}>Reiniciar orden</button><button className="btn secondary" disabled={!sequence.length} onClick={() => { setSequence(sequence.slice(0, -1)); setMessage(""); }}>Deshacer último paso</button><button className="btn" disabled={loading || sequence.length !== game.items.length} onClick={validateSequence}>Comprobar</button></div>}
+          {canInteract && <div className="row mission-actions"><button className="btn secondary" onClick={() => { setSequence([]); setSequenceError(null); setMessage(""); }} disabled={!sequence.length}>Reiniciar orden</button><button className="btn secondary" disabled={!sequence.length} onClick={() => { setSequence(sequence.slice(0, -1)); setSequenceError(null); setMessage(""); }}>Deshacer último paso</button><button className="btn" disabled={loading || sequence.length !== game.items.length} onClick={validateSequence}>Comprobar</button></div>}
         </>
       )}
 
@@ -456,7 +468,7 @@ function MissionFeedback({
 function StarRating({ value, label }: { value: number; label: string }) {
   return (
     <div className="mission-star-result" aria-label={`${label}: ${value} de 3 estrellas`}>
-      <small>{label}</small>
+      <small>{label} · {value ? `${value} de 3 estrellas` : "Sin puntuación registrada"}</small>
       <span>{[1, 2, 3].map((star) => <b className={star <= value ? "earned" : ""} key={star}>★</b>)}</span>
     </div>
   );
