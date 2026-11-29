@@ -40,16 +40,24 @@ export function AdventureOnboarding({ name, userId, seen }: { name: string; user
     let localSeen = false;
     try { localSeen = window.localStorage.getItem(storageKey) === "seen"; } catch { /* optional local fallback */ }
     if (!seen && !localSeen) setOpen(true);
+    if (!seen && localSeen) void syncPreference();
     const reopen = () => { setStep(0); setOpen(true); };
     window.addEventListener("pooquest:open-welcome", reopen);
     return () => window.removeEventListener("pooquest:open-welcome", reopen);
   }, [seen, storageKey]);
 
+  async function syncPreference() {
+    try {
+      const { error } = await createClient().auth.updateUser({ data: { pooquest_onboarding_seen: true } });
+      if (error) console.warn("No se pudo sincronizar la bienvenida.");
+    } catch { console.warn("No se pudo sincronizar la bienvenida."); }
+  }
+
   function finish() {
     try { window.localStorage.setItem(storageKey, "seen"); } catch { /* auth preference still saved */ }
     setOpen(false);
     setStep(0);
-    if (!seen) void createClient().auth.updateUser({ data: { pooquest_onboarding_seen: true } }).then(({ error }) => { if (error) console.warn("No se pudo sincronizar la bienvenida."); });
+    if (!seen) void syncPreference();
   }
 
   if (!open) return null;

@@ -2,7 +2,7 @@
 
 Fuente: inspección técnica INS-01 y diez perfiles simulados del documento PRUEBA USABILIDAD. No representan diez estudiantes reales. La validación con estudiantes queda pendiente.
 
-- Java: veredicto educativo en español, consola y comparación de salida, historial separado del intento actual, edición bloqueada durante ejecución y estado reiniciado al modificar código. Sin cambios en el evaluador servidor ni RPC.
+- Java: veredicto educativo en español, consola y comparación de salida, historial separado del intento actual, edición bloqueada durante ejecución y estado reiniciado al modificar código. La API expone stdout y outputMatches sin modificar las condiciones de aprobación, cuotas, permisos ni RPC.
 - Misiones: primer paso incorrecto en secuencias, cantidades de selecciones/asignaciones a revisar, modalidad visible y ayudas sin penalización explícitas.
 - Territorios y Progreso: estrellas de level_scores, puntuación textual, XP faltante y acceso por levelUnlocked. No se infiere dominio de un porcentaje.
 - Bienvenida: corregido desacuerdo de claves v2/v7; preferencia por usuario en Auth user_metadata con respaldo local por cuenta (no interviene en autorización); reapertura desde Cómo jugar.

@@ -51,7 +51,7 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
                 <div className="space mission-node-top"><div><small>MISIÓN {String(index + 1).padStart(2, "0")}</small><h3>{level.name}</h3></div><div className="mission-stars" aria-label={starsLabel(stars)}>{[0, 1, 2].map((star) => <span key={star} className={star < stars ? "on" : ""}>★</span>)}<small className="v8-star-label">{starsLabel(stars)}</small></div></div>
                 <p>{level.description}</p>
                 <div className="space mission-node-bottom">
-                  <span className="muted">{complete ? "Completada" : pg ? `${pg.percentage}% completado` : unlocked ? "Lista para jugar" : `Te faltan ${xpMissing(level.required_xp, xp)} XP (requiere ${level.required_xp})`}</span>
+                  <span className="muted">{!unlocked ? `Te faltan ${xpMissing(level.required_xp, xp)} XP (requiere ${level.required_xp})` : complete ? "Completada" : pg?.percentage ? `${pg.percentage}% completado` : "Lista para jugar"}</span>
                   {unlocked ? <Link className="btn" href={`/levels/${level.id}`}>{complete ? "Repetir" : pg ? "Continuar" : "Comenzar misión"}</Link> : <span className="badge">Bloqueada</span>}
                 </div>
               </div>

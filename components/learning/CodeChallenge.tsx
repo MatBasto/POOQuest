@@ -10,7 +10,7 @@ import { P00Coach } from "@/components/game/P00Coach";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 
-type ExecuteResult = { output?: string; status?: string; statusId?: number; passed?: boolean; error?: string; feedback?: string };
+type ExecuteResult = { output?: string; stdout?: string; outputMatches?: boolean; status?: string; statusId?: number; passed?: boolean; error?: string; feedback?: string };
 
 export function CodeChallenge({
   challenge,
@@ -23,9 +23,8 @@ export function CodeChallenge({
 }) {
   const router = useRouter();
   const [code, setCode] = useState(challenge.starter_code);
-  const [out, setOut] = useState(initiallyPassed
-    ? "Jefe derrotado anteriormente. Puedes modificar el código y volver a ejecutarlo como repaso."
-    : "Consola preparada. Ejecuta cuando tu solución esté lista.");
+  const [out, setOut] = useState("Consola preparada. Ejecuta cuando tu solución esté lista.");
+  const [stdout, setStdout] = useState("");
   const [status, setStatus] = useState("Pendiente de ejecutar");
   const [technicalStatus, setTechnicalStatus] = useState<number | null>(null);
   const running = useRef(false);
@@ -43,6 +42,7 @@ export function CodeChallenge({
     primeSound();
     setLoading(true);
     setTechnicalStatus(null);
+    setStdout("");
     setOut("Compilando y ejecutando en Judge0...");
     setStatus("Procesando");
     setPassed(null);
@@ -63,12 +63,13 @@ export function CodeChallenge({
         playGameSound("error");
         return;
       }
-      const attempt = describeJavaAttempt(data.statusId, Boolean(data.passed), data.feedback);
+      const attempt = describeJavaAttempt(data.statusId, Boolean(data.passed), data.outputMatches ?? Boolean(data.feedback));
       setExecutionState(attempt.state);
       setTechnicalStatus(data.statusId ?? null);
       const didPass = Boolean(data.passed);
       const firstPass = didPass && !hasEverPassed;
       setOut(data.output || "");
+      setStdout(data.stdout ?? data.output ?? "");
       setStatus(attempt.label);
       setPassed(didPass);
       setGraderFeedback(data.feedback || null);
@@ -101,6 +102,7 @@ export function CodeChallenge({
     setGraderFeedback(null);
     setTechnicalStatus(null);
     setStatus("Pendiente de ejecutar");
+    setStdout("");
     setOut("Código modificado. Ejecuta para comprobar esta versión.");
   }
 
@@ -149,7 +151,7 @@ export function CodeChallenge({
 
       <button className="btn boss-run" onClick={run} disabled={loading || !code.trim()}>{loading ? "ANALIZANDO MISIÓN..." : hasEverPassed ? "↻ EJECUTAR COMO REPASO" : "▶ EJECUTAR CÓDIGO JAVA"}</button>
       <div className="console-shell"><div className="console-title"><span>CONSOLA · INTENTO ACTUAL</span><small>{technicalStatus === 3 ? "Ejecución finalizada" : status}</small></div><div className="console">{out || "No se imprimió ningún resultado."}</div></div>
-      {technicalStatus === 3 && <section className="v8-output-comparison" aria-label="Comparación de salida"><div><small>Salida esperada</small><pre>{challenge.expected_output}</pre></div><div><small>Salida obtenida</small><pre>{out || "(Sin salida)"}</pre></div><p>El programa terminó. {passed ? "Salida y comportamiento de POO correctos." : executionState === "behavior" ? "Salida correcta; faltan pruebas de POO." : "La salida no coincide con el objetivo."}</p></section>}
+      {technicalStatus === 3 && <section className="v8-output-comparison" aria-label="Comparación de salida"><div><small>Salida esperada</small><pre>{challenge.expected_output}</pre></div><div><small>Salida obtenida</small><pre>{stdout || "(Sin salida)"}</pre></div><p>El programa terminó. {passed ? "Salida y comportamiento de POO correctos." : executionState === "behavior" ? "Salida correcta; faltan pruebas de POO." : "La salida no coincide con el objetivo."}</p></section>}
 
       <div role="status" aria-live="polite">
       {passed !== null && (

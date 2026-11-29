@@ -106,7 +106,6 @@ export function MissionActivity({
     }
     const score = data as ScoreResult;
     setBestStars(score.best_stars);
-    router.refresh();
     return score;
   }
 
@@ -115,12 +114,13 @@ export function MissionActivity({
     playGameSound("review");
     setLoading(true);
     const score = await saveScore();
+    if (score) router.refresh();
     setLoading(false);
     setMessage("");
     setReviewing(false);
     setResult({
       correct: true,
-      feedback: score?.improved
+      feedback: !score ? "Repaso completado, pero no se pudo guardar la puntuación. Tu XP y mejor marca anterior se conservan. Puedes volver a intentarlo." : score.improved
         ? "Repaso completado y nuevo récord de dominio. Tu XP no cambia, pero mejoraste tu puntuación de estrellas."
         : "Repaso completado. La misión se resolvió correctamente y tu XP, progreso y recompensas permanecen sin cambios.",
       xp_awarded: 0,
@@ -149,7 +149,7 @@ export function MissionActivity({
       const parsed = data as ActivityResult;
       if (parsed.correct) {
         const score = await saveScore();
-        setResult({ ...parsed, stars: score?.stars, best_stars: score?.best_stars, improved: score?.improved });
+        setResult({ ...parsed, feedback: score ? parsed.feedback : `${parsed.feedback} No se pudo guardar la puntuación de estrellas. Repasa para registrarla.`, stars: score?.stars, best_stars: score?.best_stars, improved: score?.improved });
         setCompleted(true);
         setReviewing(false);
         onCompleted?.();
@@ -240,7 +240,7 @@ export function MissionActivity({
       const parsed = data as ActivityResult;
       if (parsed.correct) {
         const score = await saveScore();
-        setResult({ ...parsed, stars: score?.stars, best_stars: score?.best_stars, improved: score?.improved });
+        setResult({ ...parsed, feedback: score ? parsed.feedback : `${parsed.feedback} No se pudo guardar la puntuación de estrellas. Repasa para registrarla.`, stars: score?.stars, best_stars: score?.best_stars, improved: score?.improved });
         setCompleted(true);
         onCompleted?.();
         router.refresh();
